@@ -1,19 +1,99 @@
+# Reproducibility (single shared seed imported across the project)
+random_state: 42
 seed: 42
+
+# Project paths
+paths:
+  dataset: data/H2.csv
+  download_url: https://raw.githubusercontent.com/afaq-ahmad/Hotel-booking-demand-Case-Study/master/H2.csv
+  splits: artifacts/splits.json
+  artifacts_dir: artifacts/
+  tables_dir: outputs/tables/
+  figures_dir: outputs/figures/
+  eda_figures_dir: outputs/figures/eda/
+
+# Train/Test split & Cross-Validation settings
 cv_folds: 5
+split:
+  test_size: 0.20
+  cv_folds: 5
+  stratify_classification: true
+  stratify_column: IsCanceled
+
+# T4 Cleaning & Feature Engineering settings
+cleaning:
+  # Set false to retain exact duplicates (PMS lacks booking IDs; identical rows can represent
+  # multi-room group bookings) or true to drop exact duplicate rows before splitting.
+  drop_duplicates: false
+  children_fill_strategy: zero  # "zero" or "mode" (mode is fitted on training folds only)
+  rare_category_min_freq: 0.01  # Categories with < 1% train frequency are grouped into "Other"
+  skewed_features:
+    - LeadTime
+    - ADR
+    - DaysInWaitingList
+  high_cardinality_features:
+    - Country
+    - Agent
+    - Company
+  engineered_features:
+    total_nights: true
+    total_guests: true
+    has_children: true
+    arrival_month_num: true
+    is_weekend_heavy: true
+
+# Dataset validation defaults (preserved for existing modules)
 data:
   raw_path: data/H2.csv
+  url: https://raw.githubusercontent.com/afaq-ahmad/Hotel-booking-demand-Case-Study/master/H2.csv
   expected_rows: 79330
   expected_columns: 31
   drop_duplicates: true
   adr_max: 1000
-split:
-  test_size: 0.2
+
 regression:
   adr_min_exclusive: 0
+
 clustering:
   baseline_k: 8
   k_range: [2, 3, 4, 5, 6, 7, 8, 9, 10]
   silhouette_sample: 10000
   plot_sample: 8000
+
 leakage:
   ablation_folds: 3
+
+# Hyperparameter search spaces (read by src/tuning/runner.py; owners M2/M3/M4 may extend)
+search_spaces:
+  regression:
+    random_forest:
+      model__n_estimators: [100, 200, 300]
+      model__max_depth: [10, 20, null]
+      model__min_samples_leaf: [1, 2, 4]
+    xgboost:
+      model__n_estimators: [100, 300, 500]
+      model__learning_rate: [0.01, 0.05, 0.1]
+      model__max_depth: [3, 6, 9]
+      model__subsample: [0.7, 0.85, 1.0]
+  classification:
+    logistic_regression:
+      model__C: [0.01, 0.1, 1.0, 10.0]
+      model__class_weight: [null, "balanced"]
+    random_forest:
+      model__n_estimators: [100, 200, 300]
+      model__max_depth: [10, 20, null]
+      model__class_weight: [null, "balanced"]
+    xgboost:
+      model__n_estimators: [100, 300, 500]
+      model__learning_rate: [0.01, 0.05, 0.1]
+      model__max_depth: [3, 6, 9]
+      model__scale_pos_weight: [1.0, 1.4]
+  clustering:
+    kmeans:
+      model__n_clusters: [2, 3, 4, 5, 6, 7, 8, 9, 10]
+    agglomerative:
+      model__n_clusters: [2, 3, 4, 5, 6, 7, 8]
+      model__linkage: ["ward", "average", "complete"]
+    dbscan:
+      model__eps: [0.5, 1.0, 1.5, 2.0]
+      model__min_samples: [5, 10, 20]

@@ -1,9 +1,40 @@
-__pycache__/
-*.pyc
-.pytest_cache/
-.venv/
-data/*.csv
+# Model artifacts
+artifacts/*.joblib
+artifacts/**/*.joblib
 *.joblib
-.ipynb_checkpoints/
 artifacts/**/*.meta.json
+!artifacts/.gitkeep
+
+# Raw and processed datasets
+data/*.csv
+!data/.gitkeep
+
+# Python bytecode & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+dist/
+*.egg-info/
+
+# Virtual environments & environment variables
+.venv/
+venv/
+env/
+.env
+.env.*
+
+# Test, lint & notebook caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# IDE & OS files
 .vscode/
+.idea/
+.DS_Store
+Thumbs.db

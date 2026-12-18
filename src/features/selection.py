@@ -1,4 +1,143 @@
+"""Shared Feature Selection Interface & Leakage Guardrails across Tasks.
+
+Owners:
+- M2 (Regression — ADR): review/finalize ``FEATURES["regression"]`` (Task T7).
+- M3 (Classification — IsCanceled): review/finalize ``FEATURES["classification"]`` (Task T10).
+- M4 (Clustering — Customer/Booking Segmentation): review/finalize ``FEATURES["clustering"]`` (Task T17).
+
+Mandatory Leakage Exclusions:
+- ``ReservationStatus`` and ``ReservationStatusDate`` MUST NEVER be included in any task
+  because they directly encode the final post-stay / post-cancellation outcome.
+- ``IsCanceled`` is excluded from ``regression`` (unknown at booking time) and ``clustering``
+  (unsupervised segmentation must exclude outcomes), and is the target ``y`` for ``classification``.
+- ``ADR`` is excluded from ``regression`` (it is the target ``y`` for regression). For
+  ``classification`` and ``clustering``, ``ADR`` is included as a booking-time quoted rate
+  placeholder — M3 and M4 must document and justify their final decision on ``ADR``,
+  ``AssignedRoomType``, ``BookingChanges``, ``DaysInWaitingList``, ``RequiredCarParkingSpaces``,
+  and ``TotalOfSpecialRequests``.
+"""
+
+from __future__ import annotations
+
 from src.config import load_config
+
+BANNED_ALL_TASKS: frozenset[str] = frozenset({
+    "ReservationStatus",
+    "ReservationStatusDate",
+})
+
+TASK_TARGETS: dict[str, str | None] = {
+    "regression": "ADR",
+    "classification": "IsCanceled",
+    "clustering": None,
+}
+
+# Shared Day-1 Feature Interface consumed by src/preprocessing/build.py.
+# Note for M2, M3, M4:
+# - Lifecycle/post-booking fields (AssignedRoomType, BookingChanges, RequiredCarParkingSpaces,
+#   TotalOfSpecialRequests) are excluded by default to prevent post-booking leakage; justify in
+#   your task's leakage audit if modifying any entry.
+FEATURES: dict[str, list[str]] = {
+    # M2 (ADR Regression): excludes target ADR, outcome IsCanceled, and ReservationStatus*
+    "regression": [
+        "LeadTime",
+        "ArrivalDateYear",
+        "ArrivalDateMonth",
+        "ArrivalDateWeekNumber",
+        "ArrivalDateDayOfMonth",
+        "StaysInWeekendNights",
+        "StaysInWeekNights",
+        "Adults",
+        "Children",
+        "Babies",
+        "Meal",
+        "Country",
+        "MarketSegment",
+        "DistributionChannel",
+        "IsRepeatedGuest",
+        "PreviousCancellations",
+        "PreviousBookingsNotCanceled",
+        "ReservedRoomType",
+        "DepositType",
+        "Agent",
+        "Company",
+        "DaysInWaitingList",
+        "CustomerType",
+    ],
+    # M3 (IsCanceled Classification): excludes target IsCanceled and ReservationStatus*;
+    # M3 to confirm/justify quoted ADR and DaysInWaitingList at booking prediction point.
+    "classification": [
+        "LeadTime",
+        "ArrivalDateYear",
+        "ArrivalDateMonth",
+        "ArrivalDateWeekNumber",
+        "ArrivalDateDayOfMonth",
+        "StaysInWeekendNights",
+        "StaysInWeekNights",
+        "Adults",
+        "Children",
+        "Babies",
+        "Meal",
+        "Country",
+        "MarketSegment",
+        "DistributionChannel",
+        "IsRepeatedGuest",
+        "PreviousCancellations",
+        "PreviousBookingsNotCanceled",
+        "ReservedRoomType",
+        "DepositType",
+        "Agent",
+        "Company",
+        "DaysInWaitingList",
+        "CustomerType",
+        "ADR",
+    ],
+    # M4 (Clustering): booking/customer attributes only; excludes IsCanceled, ReservationStatus*,
+    # and high-cardinality IDs that distort Euclidean distance. M4 to finalize & justify subset.
+    "clustering": [
+        "LeadTime",
+        "StaysInWeekendNights",
+        "StaysInWeekNights",
+        "Adults",
+        "Children",
+        "Babies",
+        "IsRepeatedGuest",
+        "ADR",
+        "MarketSegment",
+        "CustomerType",
+        "DepositType",
+        "Meal",
+    ],
+}
+
+
+def validate_task_features(task: str, features: list[str] | None = None) -> list[str]:
+    """Return validated feature list for ``task``, raising ValueError on any leakage column."""
+    if task not in FEATURES:
+        raise ValueError(f"Unknown task {task!r}. Expected one of {sorted(FEATURES)}.")
+
+    selected = list(FEATURES[task] if features is None else features)
+    leaked_status = BANNED_ALL_TASKS.intersection(selected)
+    if leaked_status:
+        raise ValueError(
+            f"Leakage error in task={task!r}: status columns {sorted(leaked_status)} are forbidden."
+        )
+
+    if task in {"regression", "clustering"} and "IsCanceled" in selected:
+        raise ValueError(f"Leakage error in task={task!r}: 'IsCanceled' must be excluded.")
+
+    if task == "classification" and "IsCanceled" in selected:
+        raise ValueError("Target 'IsCanceled' cannot appear in classification input features.")
+
+    if task == "regression" and "ADR" in selected:
+        raise ValueError("Target 'ADR' cannot appear in regression input features.")
+
+    return selected
+
+
+# ---------------------------------------------------------------------------
+# Existing Milestone 1 definitions preserved for backward compatibility
+# ---------------------------------------------------------------------------
 
 NUMERIC_BASE = [
     "LeadTime", "ArrivalDateYear", "ArrivalDateWeekNumber",
