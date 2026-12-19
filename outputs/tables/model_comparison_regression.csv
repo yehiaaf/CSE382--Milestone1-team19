@@ -1,0 +1,7 @@
+model,config,cv_metric,cv_mean,cv_std,test_score,test_metric
+linear,baseline,RMSE,20.81683504717795,,,
+random_forest,baseline,RMSE,15.470455337070055,,,
+xgboost,baseline,RMSE,15.310885238647462,,,
+linear,tuned,RMSE,20.816685609773828,,20.454654662110936,RMSE
+random_forest,tuned,RMSE,15.403955169426894,,14.428767290253084,RMSE
+xgboost,tuned,RMSE,14.170500183105469,,13.237209840643699,RMSE

@@ -3,17 +3,16 @@
 End-to-end machine learning project on the City Hotel (H2) dataset: ADR regression, IsCanceled classification and booking segmentation (clustering), with a command-line interface and a Streamlit application that use saved pipelines.
 
 - **GitHub repository:** https://github.com/yehiaaf/CSE382--Milestone1-team19
-- **Submitted commit SHA:** `<fill in before submission>`
 
 ## Team
 
-| Member | Name | GitHub account | Role |
-|---|---|---|---|
-| M1 | Mohamed Abdelwahab | `<account>` | Data, preprocessing, tuning runner, report editor |
-| M2 | Ahmed Hassan | `<account>` | Regression (ADR), PCA |
-| M3 | Zyad Senousy | `<account>` | Classification (IsCanceled), LDA |
-| M4 | Yehia | `yehiaaf` | Clustering, experiment logger, model comparison |
-| M5 | Ahmed Salah | `ahmedsalahh01` | Application, saved models, integration |
+| Name | GitHub account | Role |
+|---|---|---|
+| Yehia Ahmed | `yehiaaf` | Milestone 1 (data loading and verification, cleaning, feature decisions, leakage audit, split, preprocessing pipelines, baselines), clustering, experiment log, model comparison |
+| Mohamed Ahmed Abdelwahab | `Theprogrammer2005` | Final EDA version, extended configuration, shared tuning runner, additional data and preprocessing modules and their tests |
+| Ahmed Hassan | `AhmedHasssann0` | ADR regression, hyperparameter tuning, PCA experiments |
+| Zyad Senousy | `zyadsenousy1-hash` | IsCanceled classification, hyperparameter tuning, LDA experiments |
+| Ahmed Salah | `ahmedsalahh01` | Application and inference (CLI and Streamlit), integration into `main.py`, tests, README |
 
 ## Setup
 
